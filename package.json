@@ -1,0 +1,22 @@
+{
+  "name": "tienda-linea-node-sqlite",
+  "version": "1.0.0",
+  "description": "Tienda en línea completa desarrollada con Node.js nativo (v22), SQLite nativo (node:sqlite con DatabaseSync), HTML5, CSS3 y Vanilla JS, con Openpay Sandbox y Leaflet",
+  "main": "src/servidor.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node --env-file=.env src/servidor.js",
+    "test": "node --env-file=.env pruebas/unitarias/validaciones.test.js && node --env-file=.env pruebas/api/crud-productos.test.js",
+    "test:integracion": "node --env-file=.env pruebas/integracion/openpay-sandbox.test.js"
+  },
+  "keywords": [
+    "nodejs",
+    "sqlite",
+    "vanilla-js",
+    "openpay",
+    "leaflet",
+    "ecommerce"
+  ],
+  "author": "Equipo de Desarrollo Web",
+  "license": "ISC"
+}

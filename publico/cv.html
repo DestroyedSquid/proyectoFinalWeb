@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CV Digital de Rosales Guzmán José Emiliano - Desarrollador de Software y Estudiante de la UACM.">
+    <title>CV Digital - Rosales Guzmán José Emiliano</title>
+    <style>
+        :root {
+            --color-primario: #01004e;
+            --color-primario-hover: #0f766e;
+            --color-admin: #b91c1c;
+            --color-admin-hover: #991b1b;
+            --color-fondo: #f8fafc;
+            --color-superficie: #ffffff;
+            --color-texto: #000000;
+            --color-texto-suave: #64748b;
+            --color-borde: #e2e8f0;
+            --sombra: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            --radio: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--color-fondo);
+            color: var(--color-texto);
+            line-height: 1.6;
+        }
+
+        .contenedor-cv {
+            max-width: 900px;
+            margin: 30px auto;
+            background: var(--color-superficie);
+            padding: 40px;
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            border: 1px solid var(--color-borde);
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding-bottom: 24px;
+            border-bottom: 2px solid var(--color-borde);
+            flex-wrap: wrap;
+        }
+
+        header img {
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--color-primario);
+            box-shadow: var(--sombra);
+        }
+
+        .datos-personales h1 {
+            font-size: 2rem;
+            color: var(--color-primario);
+            margin-bottom: 6px;
+        }
+
+        .datos-personales a {
+            color: var(--color-primario);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .datos-personales a:hover {
+            text-decoration: underline;
+        }
+
+        nav {
+            background-color: #f1f5f9;
+            padding: 12px 16px;
+            margin: 20px 0;
+            border-radius: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        nav a {
+            color: var(--color-texto);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+        }
+
+        nav a:hover {
+            color: var(--color-primario);
+        }
+
+        main section {
+            margin: 28px 0;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--color-borde);
+        }
+
+        main section:last-child {
+            border-bottom: none;
+        }
+
+        h2 {
+            color: var(--color-primario);
+            font-size: 1.4rem;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h3 {
+            color: #334155;
+            font-size: 1.15rem;
+            margin: 12px 0 6px 0;
+        }
+
+        ul, ol {
+            padding-left: 24px;
+            margin: 10px 0;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        article {
+            background-color: #f8fafc;
+            border: 1px solid var(--color-borde);
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+
+        /* Sección Sitios de interés (según diagrama del pizarrón) */
+        .seccion-sitios-interes {
+            background-color: #f0fdfa;
+            border: 2px solid var(--color-primario);
+            border-radius: var(--radio);
+            padding: 20px;
+            margin-top: 24px;
+        }
+
+        .botones-sitios-interes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .boton-sitio {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #ffffff;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+
+        .boton-sitio:hover {
+            transform: translateY(-1px);
+        }
+
+        .boton-tienda {
+            background-color: var(--color-primario);
+        }
+
+        .boton-tienda:hover {
+            background-color: var(--color-primario-hover);
+        }
+
+        .boton-admin-tienda {
+            background-color: var(--color-admin);
+        }
+
+        .boton-admin-tienda:hover {
+            background-color: var(--color-admin-hover);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            border: 1px solid var(--color-borde);
+            padding: 10px 14px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: var(--color-texto);
+            font-weight: 600;
+        }
+
+        audio {
+            width: 100%;
+            max-width: 400px;
+            margin-top: 10px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 24px 0;
+            color: var(--color-texto-suave);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--color-borde);
+            margin-top: 30px;
+        }
+
+        @media (max-width: 600px) {
+            .contenedor-cv {
+                padding: 20px;
+                margin: 15px auto;
+            }
+            header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .boton-sitio {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor-cv">
+        <header>
+            <img src="img/perfil.jpg" alt="Imagen de perfil" title="Fotografía de José Emiliano" width="180" height="180">
+            <div class="datos-personales">
+                <h1>Rosales Guzmán José Emiliano</h1>
+                <p>Estudiante de Desarrollo de Software · Universidad Autónoma de la Ciudad de México</p>
+                <p style="margin-top: 8px;">
+                    <a href="https://github.com/DestroyedSquid" target="_blank" rel="noopener noreferrer">
+                        Perfil de GitHub: @DestroyedSquid
+                    </a>
+                </p>
+            </div>
+        </header>
+
+        <nav aria-label="Navegación de secciones del CV">
+            <a href="#acerca">Acerca de mí</a>
+            <a href="#formacion">Formación</a>
+            <a href="#habilidades">Habilidades</a>
+            <a href="#proyectos">Proyectos</a>
+            <a href="#idiomas">Idiomas</a>
+            <a href="#multimedia">Presentación</a>
+            <a href="#sitios-interes">Sitios de interés</a>
+        </nav>
+
+        <main>
+            <section id="acerca">
+                <h2>Acerca de mí</h2>
+                <p>
+                    Soy un estudiante interesado en código limpio; me gusta mantener el código ordenado,
+                    legible y bien modularizado.
+                </p>
+            </section>
+
+            <section id="formacion">
+                <h2>Formación</h2>
+                <ul>
+                    <li>Escuela Secundaria Técnica No. 80</li>
+                    <li>IEMS Tláhuac José María Morelos y Pavón</li>
+                    <li>Universidad Autónoma de la Ciudad de México (en curso)</li>
+                </ul>
+            </section>
+
+            <section id="habilidades">
+                <h2>Habilidades</h2>
+                <h3>Tecnologías (Orden de dominio)</h3>
+                <ol>
+                    <li>Java</li>
+                    <li>SQLite</li>
+                    <li>C</li>
+                    <li>Python</li>
+                </ol>
+                <h3>Habilidades técnicas</h3>
+                <ul>
+                    <li>Resolución de problemas</li>
+                    <li>Pensamiento crítico</li>
+                    <li>Programación orientada a objetos</li>
+                    <li>Modelado y normalización de bases de datos</li>
+                </ul>
+                <h3>Habilidades personales</h3>
+                <ul>
+                    <li>Trabajo en equipo</li>
+                    <li>Comunicación efectiva</li>
+                    <li>Adaptabilidad</li>
+                    <li>Gestión del tiempo</li>
+                </ul>
+            </section>
+
+            <section id="proyectos">
+                <h2>Proyectos</h2>
+
+                <article>
+                    <h3>Proyecto 1: Tienda en Línea (Node.js Nativo, SQLite y Vanilla JS)</h3>
+                    <p>
+                        Plataforma completa de comercio electrónico desarrollada con arquitectura limpia y módulos 
+                        nativos de Node.js v22 (sin Express ni frameworks), base de datos relacional SQLite 
+                        transaccional (DatabaseSync), carrito reactivo, pasarela de pago segura con Openpay Sandbox y 
+                        mapa interactivo con Leaflet / OpenStreetMap.
+                    </p>
+                    <ul>
+                        <li><strong>Tecnologías:</strong> Node.js nativo (node:http, node:sqlite), SQLite, Vanilla JS, HTML5 semántico, CSS3 puro, Openpay Sandbox, Leaflet OSM.</li>
+                        <li><strong>Características:</strong> Manejo monetario exacto en centavos enteros, reserva atómica de inventario, protección contra pagos duplicados e idempotencia con UUID.</li>
+                    </ul>
+                </article>
+
+                <article>
+                    <h3>Proyecto 2: Sistema de ejercicios FitGuide</h3>
+                    <p>Desarrollo de un sistema de escritorio para gestionar y ofrecer ejercicios de fitness personalizados.</p>
+                    <ul>
+                        <li><strong>Tecnologías utilizadas:</strong> Java, JavaFX, Blender, SQLite, SceneBuilder</li>
+                        <li><strong>Enlace:</strong> <a href="https://github.com/DestroyedSquid/FitGuide" target="_blank" rel="noopener noreferrer">Repositorio en GitHub</a></li>
+                    </ul>
+                </article>
+
+                <article>
+                    <h3>Proyecto 3: Análisis y simulación de algoritmos FFT</h3>
+                    <p>Implementación y comparación asintótica de la Transformada Discreta de Fourier y el algoritmo Cooley-Tukey.</p>
+                    <ul>
+                        <li><strong>Tecnologías utilizadas:</strong> Python, Análisis de algoritmos</li>
+                    </ul>
+                </article>
+            </section>
+
+            <section id="idiomas">
+                <h2>Idiomas</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Idioma</th>
+                            <th scope="col">Nivel de competencia</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Español</td>
+                            <td>Nativo</td>
+                        </tr>
+                        <tr>
+                            <td>Inglés</td>
+                            <td>Intermedio</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="multimedia">
+                <h2>Presentación Multimedia</h2>
+                <h3>Audio de presentación</h3>
+                <audio controls>
+                    <source src="audio/presentacion.mp3" type="audio/mpeg">
+                    Tu navegador no soporta el elemento de audio.
+                </audio>
+            </section>
+
+            <!-- SITIOS DE INTERÉS (Diagrama del pizarrón: Tienda y Admin Tienda -> Login) -->
+            <section id="sitios-interes" class="seccion-sitios-interes">
+                <h2>Sitios de interés</h2>
+                <p>Accede directamente al catálogo público de la tienda o inicia sesión en el panel administrativo CRUD:</p>
+                <div class="botones-sitios-interes">
+                    <a href="/tienda" class="boton-sitio boton-tienda">
+                        Tienda
+                    </a>
+                    <a href="/tienda?vista=admin" class="boton-sitio boton-admin-tienda">
+                        Admin Tienda (Login)
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2026 Rosales Guzmán José Emiliano - CV Digital en HTML</p>
+        </footer>
+    </div>
+</body>
+</html>

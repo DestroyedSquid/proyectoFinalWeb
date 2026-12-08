@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tienda Tecnológica — Catálogo, Pagos y Administración</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/estilos.css" />
+</head>
+<body>
+  <header class="barra-superior">
+    <div class="contenedor-barra">
+      <div class="marca-tienda">
+        <a href="/" class="enlace-volver-cv" title="Volver al Currículum Vitae">← Volver al CV</a>
+        <h1>Tienda Tecnológica</h1>
+      </div>
+
+      <nav class="navegacion-principal" aria-label="Navegación de la tienda">
+        <button type="button" class="boton-nav activo" data-seccion="catalogo">Tienda</button>
+        <button type="button" class="boton-nav" data-seccion="carrito">
+          Carrito (<span id="contador-carrito">0</span>)
+        </button>
+        <button type="button" class="boton-nav" data-seccion="mapa">Ver mapa</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contenedor-principal">
+    <div id="alerta-global" class="alerta oculta" role="status" aria-live="polite"></div>
+
+    <!-- 1. SECCIÓN CATÁLOGO -->
+    <section id="seccion-catalogo" class="seccion-activa" aria-labelledby="titulo-catalogo">
+      <div class="encabezado-seccion">
+        <div>
+          <h2 id="titulo-catalogo">Catálogo de Productos</h2>
+          <p class="subtitulo-seccion">Selecciona un producto para ver su ficha por ID o agrégalo al carrito.</p>
+        </div>
+        <div class="controles-catalogo">
+          <input type="search" id="filtro-busqueda" placeholder="Buscar por nombre o descripción..." aria-label="Buscar productos" />
+          <button type="button" class="boton-secundario" data-seccion="mapa">Ver mapa</button>
+        </div>
+      </div>
+
+      <div id="estado-carga-catalogo" class="estado-vacio">Cargando catálogo de productos...</div>
+      <div id="grid-productos" class="grid-productos"></div>
+    </section>
+
+    <!-- 2. SECCIÓN CARRITO -->
+    <section id="seccion-carrito" class="seccion-oculta" aria-labelledby="titulo-carrito">
+      <div class="encabezado-seccion">
+        <div>
+          <h2 id="titulo-carrito">Tu Carrito de Compras</h2>
+          <p class="subtitulo-seccion">Los precios y existencias se verifican contra la base de datos.</p>
+        </div>
+        <button type="button" class="boton-secundario" data-seccion="catalogo">← Seguir comprando</button>
+      </div>
+
+      <div id="carrito-vacio" class="estado-vacio">
+        <p>Tu carrito está vacío por el momento.</p>
+        <button type="button" class="boton-primario" data-seccion="catalogo">Explorar productos</button>
+      </div>
+
+      <div id="contenido-carrito" class="oculto">
+        <div class="tabla-responsiva">
+          <table class="tabla-datos">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Precio Unitario</th>
+                <th>Cantidad</th>
+                <th>Subtotal</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="filas-carrito"></tbody>
+          </table>
+        </div>
+
+        <div class="resumen-carrito">
+          <div class="total-carrito">
+            <span>Total a pagar:</span>
+            <strong id="total-carrito-texto">$0.00 MXN</strong>
+          </div>
+          <div class="acciones-carrito">
+            <button type="button" id="boton-vaciar-carrito" class="boton-peligro-suave">Vaciar carrito</button>
+            <button type="button" id="boton-proceder-pago" class="boton-primario" data-seccion="pago">Continuar al Pago Seguro →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SECCIÓN PAGO CON OPENPAY -->
+    <section id="seccion-pago" class="seccion-oculta" aria-labelledby="titulo-pago">
+      <div class="encabezado-seccion">
+        <div>
+          <h2 id="titulo-pago">Finalizar Compra — Openpay Sandbox</h2>
+          <p class="subtitulo-seccion">Los datos de tarjeta se tokenizan directo en Openpay sin tocar el servidor.</p>
+        </div>
+        <button type="button" class="boton-secundario" data-seccion="carrito">← Volver al carrito</button>
+      </div>
+
+      <div class="grid-pago">
+        <form id="formulario-pago" class="tarjeta-formulario" novalidate>
+          <h3>Datos del Cliente</h3>
+          <div class="campo">
+            <label for="cliente-nombre">Nombre completo *</label>
+            <input type="text" id="cliente-nombre" required minlength="2" maxlength="100" placeholder="Ej. José Emiliano Rosales" />
+          </div>
+          <div class="campo">
+            <label for="cliente-correo">Correo electrónico *</label>
+            <input type="email" id="cliente-correo" required placeholder="cliente@ejemplo.com" />
+          </div>
+          <div class="campo">
+            <label for="cliente-telefono">Teléfono (opcional)</label>
+            <input type="tel" id="cliente-telefono" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="5512345678" />
+          </div>
+          <input type="hidden" id="device-session-id" name="device_session_id" />
+
+          <h3>Datos de Tarjeta (Entorno Sandbox)</h3>
+          <div class="herramientas-sandbox">
+            <span>Pruebas rápidas:</span>
+            <button type="button" id="btn-tarjeta-aprobada" class="boton-mini">Tarjeta Aprobada (4111...)</button>
+            <button type="button" id="btn-tarjeta-declinada" class="boton-mini">Tarjeta Declinada</button>
+          </div>
+
+          <div class="campo">
+            <label for="tarjeta-titular">Nombre en la tarjeta *</label>
+            <input type="text" id="tarjeta-titular" data-openpay-card="holder_name" required placeholder="Como aparece en la tarjeta" />
+          </div>
+          <div class="campo">
+            <label for="tarjeta-numero">Número de tarjeta *</label>
+            <input type="text" id="tarjeta-numero" data-openpay-card="card_number" inputmode="numeric" maxlength="19" required placeholder="4111111111111111" />
+          </div>
+
+          <div class="fila-campos-tres">
+            <div class="campo">
+              <label for="tarjeta-mes">Mes (MM) *</label>
+              <input type="text" id="tarjeta-mes" data-openpay-card="expiration_month" inputmode="numeric" maxlength="2" required placeholder="12" />
+            </div>
+            <div class="campo">
+              <label for="tarjeta-anio">Año (AA) *</label>
+              <input type="text" id="tarjeta-anio" data-openpay-card="expiration_year" inputmode="numeric" maxlength="2" required placeholder="29" />
+            </div>
+            <div class="campo">
+              <label for="tarjeta-cvv">CVV *</label>
+              <input type="password" id="tarjeta-cvv" data-openpay-card="cvv2" inputmode="numeric" maxlength="4" required placeholder="123" />
+            </div>
+          </div>
+
+          <button type="submit" id="boton-procesar-pago" class="boton-primario boton-ancho">
+            Pagar Ahora
+          </button>
+        </form>
+
+        <aside class="tarjeta-resumen-pago">
+          <h3>Resumen del Pedido</h3>
+          <ul id="lista-resumen-pago" class="lista-resumen"></ul>
+          <div class="linea-total-pago">
+            <span>Total a cobrar:</span>
+            <strong id="total-pago-texto">$0.00 MXN</strong>
+          </div>
+          <p class="nota-seguridad">
+            Transacción protegida con identificador único (UUID) e inventario reservado atómicamente en SQLite.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 4. SECCIÓN MAPA Y CONTACTO TELEGRAM -->
+    <section id="seccion-mapa" class="seccion-oculta" aria-labelledby="titulo-mapa">
+      <div class="encabezado-seccion">
+        <div>
+          <h2 id="titulo-mapa">Ubicación de la Tienda y Contacto</h2>
+          <p id="texto-direccion-tienda" class="subtitulo-seccion">Cargando ubicación...</p>
+          <p id="texto-horario-tienda" class="subtitulo-seccion"></p>
+        </div>
+        <button type="button" class="boton-secundario" data-seccion="catalogo">← Volver a la Tienda</button>
+      </div>
+
+      <div class="grid-mapa">
+        <div class="contenedor-mapa-tarjeta">
+          <div id="mapa-leaflet" class="mapa-leaflet" aria-label="Mapa interactivo de ubicación"></div>
+          <div class="enlaces-mapa-externo">
+            <a id="enlace-google-maps" href="#" target="_blank" rel="noopener noreferrer">Abrir en Google Maps ↗</a>
+            <a id="enlace-osm" href="#" target="_blank" rel="noopener noreferrer">Abrir en OpenStreetMap ↗</a>
+          </div>
+        </div>
+
+        <form id="formulario-contacto-telegram" class="tarjeta-formulario">
+          <h3>Enviar Mensaje a la Tienda (Telegram)</h3>
+          <div class="campo">
+            <label for="contacto-nombre">Tu nombre *</label>
+            <input type="text" id="contacto-nombre" required minlength="2" maxlength="80" />
+          </div>
+          <div class="campo">
+            <label for="contacto-correo">Tu correo *</label>
+            <input type="email" id="contacto-correo" required />
+          </div>
+          <div class="campo">
+            <label for="contacto-mensaje">Mensaje o consulta *</label>
+            <textarea id="contacto-mensaje" rows="4" required minlength="5" maxlength="1000"></textarea>
+          </div>
+          <button type="submit" id="boton-enviar-contacto" class="boton-primario boton-ancho">
+            Enviar Consulta por Telegram
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 5. SECCIÓN ADMINISTRACIÓN PRIVADA (ACCESO DESDE CV) -->
+    <section id="seccion-admin" class="seccion-oculta" aria-labelledby="titulo-admin">
+      <div class="encabezado-seccion">
+        <div>
+          <h2 id="titulo-admin">Panel de Administración de la Tienda</h2>
+          <p class="subtitulo-seccion">Acceso restringido para gestión de administradores y operaciones CRUD.</p>
+        </div>
+        <div class="acciones-admin-superior">
+          <span id="badge-usuario-admin" class="oculto" style="font-weight: 600; margin-right: 0.5rem;"></span>
+          <button type="button" id="boton-abrir-login-admin" class="boton-primario">Iniciar Sesión Admin</button>
+          <button type="button" id="boton-cerrar-sesion-admin" class="boton-peligro-suave oculto">Cerrar Sesión</button>
+        </div>
+      </div>
+
+      <div id="aviso-admin-bloqueado" class="estado-vacio">
+        <p>Panel bloqueado. Inicia sesión con un usuario y contraseña de administrador registrados en SQLite.</p>
+        <button type="button" id="boton-desbloquear-centro" class="boton-primario">Ingresar Credenciales</button>
+      </div>
+
+      <div id="contenido-admin-desbloqueado" class="oculto">
+        <!-- BLOQUE GESTIÓN DE ADMINISTRADORES -->
+        <div class="tarjeta-formulario-admin" style="margin-bottom: 1.5rem;">
+          <h3>Gestión de Administradores</h3>
+          <form id="formulario-nuevo-admin" class="formulario-grid">
+            <div class="campo">
+              <label for="nuevo-admin-usuario">Nuevo Usuario Admin *</label>
+              <input type="text" id="nuevo-admin-usuario" required minlength="3" maxlength="30" placeholder="ej. encargado2" />
+            </div>
+            <div class="campo">
+              <label for="nuevo-admin-clave">Contraseña *</label>
+              <input type="password" id="nuevo-admin-clave" required minlength="6" maxlength="100" placeholder="Mínimo 6 caracteres" />
+            </div>
+            <div class="acciones-formulario">
+              <button type="submit" class="boton-primario">Registrar Administrador</button>
+            </div>
+          </form>
+          <ul id="lista-administradores" style="margin-top: 0.75rem; padding-left: 1.25rem;"></ul>
+        </div>
+
+        <!-- BLOQUE CRUD DE PRODUCTOS -->
+        <div class="grid-admin">
+          <form id="formulario-producto" class="tarjeta-formulario-admin">
+            <h3 id="titulo-formulario-producto">Crear Nuevo Producto (POST)</h3>
+            <input type="hidden" id="producto-id" />
+
+            <div id="bloque-metodo-edicion" class="bloque-metodo oculto">
+              <p><strong>Método HTTP de actualización:</strong></p>
+              <label class="radio-metodo">
+                <input type="radio" name="metodo_edicion" value="PUT" checked />
+                <span><strong>PUT</strong> (Reemplazo completo: envía todos los campos)</span>
+              </label>
+              <label class="radio-metodo">
+                <input type="radio" name="metodo_edicion" value="PATCH" />
+                <span><strong>PATCH</strong> (Update parcial: envía solo campos marcados)</span>
+              </label>
+            </div>
+
+            <div class="campo">
+              <label class="etiqueta-con-check">
+                <input type="checkbox" class="check-campo-patch oculto" data-campo="nombre" checked />
+                <span>Nombre del producto *</span>
+              </label>
+              <input type="text" id="producto-nombre" required minlength="2" maxlength="120" />
+            </div>
+
+            <div class="campo">
+              <label class="etiqueta-con-check">
+                <input type="checkbox" class="check-campo-patch oculto" data-campo="descripcion" checked />
+                <span>Descripción *</span>
+              </label>
+              <textarea id="producto-descripcion" rows="3" required minlength="5" maxlength="1000"></textarea>
+            </div>
+
+            <div class="fila-campos-dos">
+              <div class="campo">
+                <label class="etiqueta-con-check">
+                  <input type="checkbox" class="check-campo-patch oculto" data-campo="precio_centavos" checked />
+                  <span>Precio (MXN) *</span>
+                </label>
+                <input type="number" id="producto-precio" step="0.01" min="1" required placeholder="499.00" />
+              </div>
+
+              <div class="campo">
+                <label class="etiqueta-con-check">
+                  <input type="checkbox" class="check-campo-patch oculto" data-campo="stock" checked />
+                  <span>Stock disponible *</span>
+                </label>
+                <input type="number" id="producto-stock" step="1" min="0" required placeholder="10" />
+              </div>
+            </div>
+
+            <div class="campo">
+              <label class="etiqueta-con-check">
+                <input type="checkbox" class="check-campo-patch oculto" data-campo="imagen" checked />
+                <span>Ruta de imagen *</span>
+              </label>
+              <input type="text" id="producto-imagen" required value="/imagenes/auriculares.svg" />
+            </div>
+
+            <div class="acciones-formulario">
+              <button type="submit" id="boton-guardar-producto" class="boton-primario">Crear Producto (POST)</button>
+              <button type="button" id="boton-cancelar-edicion" class="boton-secundario oculto">Cancelar Edición</button>
+            </div>
+          </form>
+
+          <div class="tarjeta-tabla-admin">
+            <div class="encabezado-tabla-admin">
+              <h3>Inventario en SQLite</h3>
+              <button type="button" id="boton-refrescar-admin" class="boton-mini">Refrescar</button>
+            </div>
+            <div class="tabla-responsiva">
+              <table class="tabla-datos">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th>Stock</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="filas-admin-productos"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DETALLE DE PRODUCTO POR ID -->
+  <dialog id="dialogo-detalle-producto" class="modal-nativo">
+    <div class="contenido-modal">
+      <div class="encabezado-modal">
+        <h3 id="detalle-titulo">Detalle del Producto</h3>
+        <button type="button" id="boton-cerrar-detalle" class="boton-cerrar-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="cuerpo-detalle">
+        <img id="detalle-imagen" src="/imagenes/auriculares.svg" alt="" class="imagen-detalle" />
+        <div class="info-detalle">
+          <span id="detalle-id-badge" class="badge-id">ID #1</span>
+          <p id="detalle-descripcion"></p>
+          <p id="detalle-precio" class="precio-grande"></p>
+          <p id="detalle-stock" class="texto-stock"></p>
+          <div class="acciones-detalle">
+            <button type="button" id="boton-detalle-agregar" class="boton-primario">Agregar al Carrito</button>
+            <button type="button" id="boton-detalle-telegram" class="boton-secundario">Compartir por Telegram</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL LOGIN ADMINISTRADOR -->
+  <dialog id="dialogo-clave-admin" class="modal-nativo">
+    <form id="formulario-clave-admin" class="contenido-modal">
+      <div class="encabezado-modal">
+        <h3>Acceso de Administrador</h3>
+        <button type="button" id="boton-cerrar-login-admin" class="boton-cerrar-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <p>Ingresa tu usuario y contraseña de administrador.</p>
+      <div class="campo">
+        <label for="input-usuario-admin">Usuario</label>
+        <input type="text" id="input-usuario-admin" required autocomplete="username" placeholder="admin" />
+      </div>
+      <div class="campo">
+        <label for="input-clave-admin">Contraseña</label>
+        <input type="password" id="input-clave-admin" required autocomplete="current-password" />
+      </div>
+      <div class="acciones-formulario">
+        <button type="submit" class="boton-primario">Validar e Ingresar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL COMPROBANTE DE COMPRA -->
+  <dialog id="dialogo-comprobante" class="modal-nativo">
+    <div class="contenido-modal">
+      <div class="encabezado-modal">
+        <h3>¡Pago Aprobado!</h3>
+        <button type="button" id="boton-cerrar-comprobante" class="boton-cerrar-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="detalle-comprobante" class="cuerpo-comprobante"></div>
+      <div class="acciones-formulario">
+        <button type="button" id="boton-ticket-telegram" class="boton-secundario">Reenviar Ticket a Telegram</button>
+        <button type="button" id="boton-aceptar-comprobante" class="boton-primario">Aceptar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://resources.openpay.mx/lib/openpay-js/1.2.38/openpay.v1.min.js"></script>
+  <script src="https://resources.openpay.mx/lib/openpay-data-js/1.2.38/openpay-data.v1.min.js"></script>
+  <script src="/js/aplicacion.js"></script>
+  <script src="/js/catalogo.js"></script>
+  <script src="/js/carrito.js"></script>
+  <script src="/js/pagos.js"></script>
+  <script src="/js/mapa.js"></script>
+  <script src="/js/telegram.js"></script>
+  <script src="/js/administracion.js"></script>
+</body>
+</html>

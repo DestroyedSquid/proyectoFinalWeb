@@ -1,0 +1,22 @@
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Base de datos SQLite y archivos temporales WAL/SHM
+src/datos/*.db
+src/datos/*.db-wal
+src/datos/*.db-shm
+*.sqlite
+*.sqlite3
+
+# Dependencias y logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
