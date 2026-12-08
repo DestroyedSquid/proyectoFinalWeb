@@ -4,7 +4,17 @@ window.Tienda = window.Tienda || {};
 
 let openpayConfigurado = false;
 let ultimoFolioPagado = "";
+let ultimoReciboPagado = null;
 let operacionPendiente = "";
+
+function escaparHTML(texto) {
+  return String(texto ?? "")
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
+}
 
 function inicializarOpenpayConConfig(config) {
   if (!config || !config.openpay_id || !config.openpay_llave_publica) return;
@@ -159,15 +169,22 @@ async function procesarFormularioPago(evento) {
   }
 
   const btnConfirmar = document.querySelector("#boton-procesar-pago");
-  const textoBoton = btnConfirmar;
-
-  if (btnConfirmar) btnConfirmar.disabled = true;
-  if (textoBoton) textoBoton.textContent = "Tokenizando tarjeta y procesando...";
+  if (btnConfirmar) {
+    btnConfirmar.disabled = true;
+    btnConfirmar.textContent = "Tokenizando tarjeta y procesando...";
+  }
 
   const identificadorOperacion = operacionPendiente || (crypto.randomUUID
-    ? crypto.randomUUID()
-    : "op_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9));
+  ? crypto.randomUUID()
+  : "op_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9));
   operacionPendiente = identificadorOperacion;
+
+  const partidasCompradas = partidas.map(p => ({
+    nombre: p.nombre,
+    cantidad: p.cantidad,
+    precio_centavos: p.precio_centavos,
+    subtotal_centavos: p.precio_centavos * p.cantidad
+  }));
 
   const datosTarjeta = {
     holder_name: titularTarjeta,
@@ -182,8 +199,10 @@ async function procesarFormularioPago(evento) {
     async (tokenRespuesta) => {
       const tokenId = tokenRespuesta?.data?.id;
       if (!tokenId) {
-        if (btnConfirmar) btnConfirmar.disabled = false;
-        if (textoBoton) textoBoton.textContent = "Pagar Ahora";
+        if (btnConfirmar) {
+          btnConfirmar.disabled = false;
+          btnConfirmar.textContent = "Pagar Ahora";
+        }
         if (window.Tienda.mostrarNotificacion) {
           window.Tienda.mostrarNotificacion("Openpay no devolvió un token válido para la tarjeta.", "error");
         }
@@ -191,7 +210,7 @@ async function procesarFormularioPago(evento) {
       }
 
       try {
-        if (textoBoton) textoBoton.textContent = "Procesando cobro en servidor...";
+        if (btnConfirmar) btnConfirmar.textContent = "Procesando cobro en servidor...";
 
         const cargaPago = {
           identificador_operacion: identificadorOperacion,
@@ -245,15 +264,17 @@ async function procesarFormularioPago(evento) {
             autorizacion: resultado.autorizacion || "N/A",
             total_centavos: resultado.total_centavos,
             cliente_nombre: clienteNombre,
-            cliente_correo: clienteCorreo
+            cliente_correo: clienteCorreo,
+            fecha: new Date().toLocaleString("es-MX"),
+                                   partidas: partidasCompradas
           });
 
           document.querySelector("#formulario-pago").reset();
         } else {
           const mensajeError = resultado.error || resultado.mensaje || "El pago no pudo ser completado.";
           const titulo = resultado.estado === "requiere_revision"
-            ? "Pago sin confirmar, no lo repitas"
-            : "Pago rechazado";
+          ? "Pago sin confirmar, no lo repitas"
+          : "Pago rechazado";
           if (window.Tienda.mostrarNotificacion) {
             window.Tienda.mostrarNotificacion(`${titulo}: ${mensajeError}`, "error", 8000);
           }
@@ -263,13 +284,17 @@ async function procesarFormularioPago(evento) {
           window.Tienda.mostrarNotificacion(err.message || "Error al procesar la transacción.", "error");
         }
       } finally {
-        if (btnConfirmar) btnConfirmar.disabled = false;
-        if (textoBoton) textoBoton.textContent = "Pagar Ahora";
+        if (btnConfirmar) {
+          btnConfirmar.disabled = false;
+          btnConfirmar.textContent = "Pagar Ahora";
+        }
       }
     },
     (tokenError) => {
-      if (btnConfirmar) btnConfirmar.disabled = false;
-      if (textoBoton) textoBoton.textContent = "Pagar Ahora";
+      if (btnConfirmar) {
+        btnConfirmar.disabled = false;
+        btnConfirmar.textContent = "Pagar Ahora";
+      }
 
       const descripcion = tokenError.data ? (tokenError.data.description || tokenError.message) : "Datos de tarjeta inválidos";
       if (window.Tienda.mostrarNotificacion) {
@@ -287,10 +312,11 @@ function mostrarComprobanteCompra(recibo) {
   if (!dialogo || !contenedorDetalles) return;
 
   ultimoFolioPagado = recibo.identificador_operacion || "";
+  ultimoReciboPagado = recibo;
 
   if (estadoTicket) {
-    estadoTicket.textContent = "Puedes enviar o reenviar tu ticket electrónico a Telegram con el botón inferior.";
-    estadoTicket.className = "estado-ticket-telegram";
+    estadoTicket.textContent = "Puedes imprimir tu comprobante o reenviarlo a Telegram con los botones inferiores.";
+    estadoTicket.className = "nota-seguridad";
   }
 
   while (contenedorDetalles.firstChild) {
@@ -307,15 +333,146 @@ function mostrarComprobanteCompra(recibo) {
   };
 
   contenedorDetalles.appendChild(crearLinea("Folio de Operación", recibo.identificador_operacion));
+  contenedorDetalles.appendChild(crearLinea("Fecha", recibo.fecha || new Date().toLocaleString("es-MX")));
   contenedorDetalles.appendChild(crearLinea("Transacción Openpay", recibo.id_transaccion));
   contenedorDetalles.appendChild(crearLinea("Código de Autorización", recibo.autorizacion));
-  contenedorDetalles.appendChild(crearLinea("Total Pagado", window.Tienda.formatearMonedaCentavos(recibo.total_centavos)));
   contenedorDetalles.appendChild(crearLinea("Comprador", recibo.cliente_nombre));
   contenedorDetalles.appendChild(crearLinea("Correo de Confirmación", recibo.cliente_correo));
+
+  if (Array.isArray(recibo.partidas) && recibo.partidas.length > 0) {
+    const encabezadoArticulos = document.createElement("p");
+    const fuerteArt = document.createElement("strong");
+    fuerteArt.textContent = "Artículos adquiridos:";
+    encabezadoArticulos.appendChild(fuerteArt);
+    contenedorDetalles.appendChild(encabezadoArticulos);
+
+    const lista = document.createElement("ul");
+    lista.className = "lista-resumen";
+    recibo.partidas.forEach((item) => {
+      const li = document.createElement("li");
+      const izq = document.createElement("span");
+      izq.textContent = `${item.cantidad}x ${item.nombre}`;
+      const der = document.createElement("span");
+      der.textContent = window.Tienda.formatearMonedaCentavos(item.subtotal_centavos);
+      li.appendChild(izq);
+      li.appendChild(der);
+      lista.appendChild(li);
+    });
+    contenedorDetalles.appendChild(lista);
+  }
+
+  contenedorDetalles.appendChild(crearLinea("Total Pagado", window.Tienda.formatearMonedaCentavos(recibo.total_centavos)));
 
   if (typeof dialogo.showModal === "function") {
     dialogo.showModal();
   }
+}
+
+function imprimirTicketCompra(recibo) {
+  if (!recibo) return;
+
+  const filasArticulos = (recibo.partidas || []).map((item) => {
+    const unitario = window.Tienda.formatearMonedaCentavos(item.precio_centavos);
+    const subtotal = window.Tienda.formatearMonedaCentavos(item.subtotal_centavos);
+    return `
+    <tr>
+    <td>${escaparHTML(item.cantidad)}x ${escaparHTML(item.nombre)}<br><small>(${escaparHTML(unitario)} c/u)</small></td>
+    <td style="text-align:right; vertical-align:top;">${escaparHTML(subtotal)}</td>
+    </tr>
+    `;
+  }).join("");
+
+  const totalTexto = window.Tienda.formatearMonedaCentavos(recibo.total_centavos);
+  const htmlTicket = `<!DOCTYPE html>
+  <html lang="es">
+  <head>
+  <meta charset="UTF-8" />
+  <title>Ticket ${escaparHTML(recibo.identificador_operacion)}</title>
+  <style>
+  @page { margin: 10mm; }
+  body {
+    font-family: "Courier New", Courier, monospace;
+    color: #000;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+  }
+  .ticket {
+    width: 100%;
+    max-width: 340px;
+    padding: 12px;
+    border: 1px dashed #333;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .centro { text-align: center; }
+  .separador { border-top: 1px dashed #333; margin: 8px 0; }
+  h1 { font-size: 15px; margin: 0 0 4px 0; }
+  p { margin: 3px 0; word-break: break-word; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  td { padding: 3px 0; }
+  .total { font-size: 14px; font-weight: bold; display: flex; justify-content: space-between; }
+  </style>
+  </head>
+  <body>
+  <div class="ticket">
+  <div class="centro">
+  <h1>TICKET ELECTRÓNICO DE COMPRA</h1>
+  <p><strong>Tienda Tecnológica (Tiendas 3B)</strong></p>
+  <p>Jacobo de Lieja, Agrícola Metropolitana, Tláhuac, CDMX</p>
+  </div>
+  <div class="separador"></div>
+  <p><strong>Folio:</strong> ${escaparHTML(recibo.identificador_operacion)}</p>
+  <p><strong>Fecha:</strong> ${escaparHTML(recibo.fecha || new Date().toLocaleString("es-MX"))}</p>
+  <p><strong>Estado:</strong> PAGADO</p>
+  <p><strong>Cliente:</strong> ${escaparHTML(recibo.cliente_nombre)}</p>
+  <p><strong>Correo:</strong> ${escaparHTML(recibo.cliente_correo)}</p>
+  <p><strong>Transacción Openpay:</strong> ${escaparHTML(recibo.id_transaccion)}</p>
+  <p><strong>Autorización:</strong> ${escaparHTML(recibo.autorizacion)}</p>
+  <div class="separador"></div>
+  <p><strong>ARTÍCULOS:</strong></p>
+  <table>
+  <tbody>
+  ${filasArticulos || "<tr><td>Compra en Tienda en Línea</td><td style='text-align:right;'>" + escaparHTML(totalTexto) + "</td></tr>"}
+  </tbody>
+  </table>
+  <div class="separador"></div>
+  <div class="total">
+  <span>TOTAL PAGADO:</span>
+  <span>${escaparHTML(totalTexto)}</span>
+  </div>
+  <div class="separador"></div>
+  <div class="centro">
+  <p>¡Gracias por tu compra!</p>
+  <p>Conserva este comprobante para aclaraciones.</p>
+  </div>
+  </div>
+  </body>
+  </html>`;
+
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.setAttribute("aria-hidden", "true");
+
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } finally {
+      setTimeout(() => {
+        iframe.remove();
+      }, 1500);
+    }
+  };
+
+  document.body.appendChild(iframe);
+  iframe.srcdoc = htmlTicket;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -332,6 +489,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnRechazada = document.querySelector("#btn-tarjeta-declinada");
   if (btnRechazada) {
     btnRechazada.addEventListener("click", () => autocompletarTarjetaPrueba("rechazada"));
+  }
+
+  const btnImprimirTicket = document.querySelector("#boton-imprimir-ticket");
+  if (btnImprimirTicket) {
+    btnImprimirTicket.addEventListener("click", () => {
+      if (ultimoReciboPagado) {
+        imprimirTicketCompra(ultimoReciboPagado);
+      }
+    });
   }
 
   const btnEnviarTicket = document.querySelector("#boton-ticket-telegram");
@@ -362,6 +528,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 window.Tienda.inicializarOpenpayConConfig = inicializarOpenpayConConfig;
 window.Tienda.prepararResumenPago = prepararResumenPago;
+window.Tienda.imprimirTicketCompra = imprimirTicketCompra;
 window.Tienda.reiniciarOperacionPendiente = () => {
   operacionPendiente = "";
 };

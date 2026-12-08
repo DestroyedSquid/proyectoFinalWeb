@@ -383,7 +383,7 @@
     </form>
   </dialog>
 
-  <!-- MODAL COMPROBANTE DE COMPRA -->
+<!-- MODAL COMPROBANTE DE COMPRA -->
   <dialog id="dialogo-comprobante" class="modal-nativo">
     <div class="contenido-modal">
       <div class="encabezado-modal">
@@ -391,7 +391,9 @@
         <button type="button" id="boton-cerrar-comprobante" class="boton-cerrar-modal" aria-label="Cerrar">✕</button>
       </div>
       <div id="detalle-comprobante" class="cuerpo-comprobante"></div>
+      <p id="estado-ticket-telegram" class="oculto"></p>
       <div class="acciones-formulario">
+        <button type="button" id="boton-imprimir-ticket" class="boton-secundario">Imprimir Ticket</button>
         <button type="button" id="boton-ticket-telegram" class="boton-secundario">Reenviar Ticket a Telegram</button>
         <button type="button" id="boton-aceptar-comprobante" class="boton-primario">Aceptar</button>
       </div>
